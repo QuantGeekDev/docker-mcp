@@ -192,3 +192,73 @@ class DockerHandlers:
         except Exception as e:
             debug_output = "\n".join(debug_info)
             return [TextContent(type="text", text=f"Error listing containers: {str(e)}\n\nDebug Information:\n{debug_output}")]
+
+    @staticmethod
+    async def handle_stop_container(arguments: Dict[str, Any]) -> List[TextContent]:
+        try:
+            container_name = arguments.get("container_name")
+            if not container_name:
+                raise ValueError("Missing required container_name")
+            await asyncio.to_thread(docker_client.container.stop, container_name)
+            return [TextContent(type="text", text=f"Container '{container_name}' stopped.")]
+        except Exception as e:
+            return [TextContent(type="text", text=f"Error stopping container: {str(e)}")]
+
+    @staticmethod
+    async def handle_start_container(arguments: Dict[str, Any]) -> List[TextContent]:
+        try:
+            container_name = arguments.get("container_name")
+            if not container_name:
+                raise ValueError("Missing required container_name")
+            await asyncio.to_thread(docker_client.container.start, container_name)
+            return [TextContent(type="text", text=f"Container '{container_name}' started.")]
+        except Exception as e:
+            return [TextContent(type="text", text=f"Error starting container: {str(e)}")]
+
+    @staticmethod
+    async def handle_restart_container(arguments: Dict[str, Any]) -> List[TextContent]:
+        try:
+            container_name = arguments.get("container_name")
+            if not container_name:
+                raise ValueError("Missing required container_name")
+            await asyncio.to_thread(docker_client.container.restart, container_name)
+            return [TextContent(type="text", text=f"Container '{container_name}' restarted.")]
+        except Exception as e:
+            return [TextContent(type="text", text=f"Error restarting container: {str(e)}")]
+
+    @staticmethod
+    async def handle_inspect_container(arguments: Dict[str, Any]) -> List[TextContent]:
+        try:
+            container_name = arguments.get("container_name")
+            if not container_name:
+                raise ValueError("Missing required container_name")
+            container = await asyncio.to_thread(docker_client.container.inspect, container_name)
+
+            info = [
+                f"Name: {container.name}",
+                f"ID: {container.id[:12]}",
+                f"Image: {container.config.image}",
+                f"Status: {container.state.status}",
+            ]
+            try:
+                ports = container.network_settings.ports
+                if ports:
+                    info.append(f"Ports: {ports}")
+            except Exception:
+                pass
+            try:
+                if container.mounts:
+                    mounts = [f"  {m.source} -> {m.destination} ({m.mode})" for m in container.mounts]
+                    info.append("Mounts:\n" + "\n".join(mounts))
+            except Exception:
+                pass
+            try:
+                env = container.config.env
+                if env:
+                    info.append("Env:\n" + "\n".join(f"  {e}" for e in env))
+            except Exception:
+                pass
+
+            return [TextContent(type="text", text="\n".join(info))]
+        except Exception as e:
+            return [TextContent(type="text", text=f"Error inspecting container: {str(e)}")]

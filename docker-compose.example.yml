@@ -1,0 +1,27 @@
+---
+# docker-mcp — containerised HTTP deployment example
+#
+# Exposes the MCP server at http://localhost:4001/mcp
+# Mount the Docker socket read-only so docker-mcp can manage containers
+# without requiring a Portainer or remote Docker API.
+#
+# MCP client config (.mcp.json or claude_desktop_config.json):
+#   {
+#     "mcpServers": {
+#       "docker-mcp": { "type": "http", "url": "http://localhost:4001/mcp" }
+#     }
+#   }
+
+services:
+  docker-mcp:
+    build: .
+    # or: image: ghcr.io/quantgeekdev/docker-mcp:latest (once published)
+    container_name: docker-mcp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4001:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DOCKER_MCP_TRANSPORT: http
+      DOCKER_MCP_PORT: "8080"
